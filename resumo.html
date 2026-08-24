@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block header_title %}Resumo{% endblock %}
+{% block content %}
+
+<div class="card resumo-card">
+    <h1 class="title">Contagem</h1>
+
+    <div class="resumo-linhas">
+        <div class="resumo-linha">
+            <span>Produtos conferidos</span>
+            <strong>{{ resumo.conferidos }} / {{ resumo.total }}</strong>
+        </div>
+        <div class="resumo-linha">
+            <span>🔴 Produtos zerados</span>
+            <strong>{{ resumo.zerados }}</strong>
+        </div>
+        <div class="resumo-linha {{ 'alerta' if resumo.nao_conferidos > 0 else '' }}">
+            <span>⚠️ Produtos não conferidos</span>
+            <strong>{{ resumo.nao_conferidos }}</strong>
+        </div>
+    </div>
+
+    {% if resumo.nao_conferidos > 0 %}
+    <p class="hint alerta-texto">
+        Ainda faltam {{ resumo.nao_conferidos }} produto(s). Você pode gerar o Excel mesmo assim
+        ou voltar para completar a contagem.
+    </p>
+    {% endif %}
+
+    <a class="btn btn-primary" href="{{ url_for('gerar_excel') }}">GERAR EXCEL</a>
+    <a class="btn btn-secondary" href="{{ url_for('setores') }}">VOLTAR PARA SETORES</a>
+</div>
+
+{% if nao_conferidos %}
+<div class="card">
+    <h2 class="subtitle-lista">Produtos não conferidos</h2>
+    <ul class="lista-simples">
+        {% for p in nao_conferidos %}
+        <li>
+            <a href="{{ url_for('contagem', setor=p.categoria) }}">{{ p.produto }} <span class="lista-tag">{{ p.categoria }}</span></a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if zerados %}
+<div class="card">
+    <h2 class="subtitle-lista">🔴 Produtos zerados</h2>
+    <ul class="lista-simples">
+        {% for p in zerados %}
+        <li>{{ p.produto }} <span class="lista-tag">{{ p.categoria }}</span></li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('reiniciar') }}" onsubmit="return confirm('Isso vai apagar toda a contagem atual. Continuar?');">
+    <button type="submit" class="btn btn-danger">APAGAR E COMEÇAR NOVA CONTAGEM</button>
+</form>
+
+{% endblock %}

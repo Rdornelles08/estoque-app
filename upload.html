@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block header_title %}Importar estoque{% endblock %}
+{% block content %}
+
+<div class="card">
+    <h1 class="title">Começar contagem</h1>
+    <p class="subtitle">Envie a planilha de estoque atual da loja (.xlsx) para começar.</p>
+
+    <form method="POST" enctype="multipart/form-data" class="form-upload">
+        <label class="file-label" for="arquivo">
+            <span id="file-name">📁 Toque para escolher o arquivo</span>
+        </label>
+        <input type="file" id="arquivo" name="arquivo" accept=".xlsx,.xlsm" required
+               onchange="document.getElementById('file-name').innerText = this.files[0] ? this.files[0].name : '📁 Toque para escolher o arquivo'">
+
+        <button type="submit" class="btn btn-primary">ENVIAR E COMEÇAR</button>
+    </form>
+
+    <p class="hint">
+        A planilha deve ter uma linha de cabeçalho com colunas como:
+        <b>Código, Produto, Categoria, Quantidade</b>.
+    </p>
+</div>
+
+{% if tem_estado %}
+<div class="card">
+    <p class="hint">Já existe uma contagem em andamento.</p>
+    <a class="btn btn-secondary" href="{{ url_for('setores') }}">CONTINUAR CONTAGEM ATUAL</a>
+    <form method="POST" action="{{ url_for('reiniciar') }}" onsubmit="return confirm('Isso vai apagar a contagem atual e começar do zero com uma nova planilha. Continuar?');">
+        <button type="submit" class="btn btn-danger">APAGAR E COMEÇAR NOVA CONTAGEM</button>
+    </form>
+</div>
+{% endif %}
+
+{% endblock %}

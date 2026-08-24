@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block header_title %}Escolher setor{% endblock %}
+{% block content %}
+
+<div class="progress-bar-geral">
+    <div class="progress-fill" style="width: {{ (resumo.conferidos / resumo.total * 100) if resumo.total else 0 }}%;"></div>
+</div>
+<p class="progress-text">{{ resumo.conferidos }} de {{ resumo.total }} produtos conferidos</p>
+
+<h1 class="title">Selecione o setor</h1>
+
+<div class="lista-setores">
+    {% for s in setores %}
+    <a class="setor-item {{ 'setor-completo' if s.conferidos == s.total else '' }}" href="{{ url_for('contagem', setor=s.nome) }}">
+        <span class="setor-nome">{{ s.nome }}</span>
+        <span class="setor-progresso">{{ s.conferidos }}/{{ s.total }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+<div class="rodape-acoes">
+    <a class="btn btn-secondary" href="{{ url_for('resumo') }}">VER RESUMO / FINALIZAR</a>
+</div>
+
+{% endblock %}

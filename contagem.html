@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block header_title %}{{ setor }}{% endblock %}
+{% block content %}
+
+<div class="progress-bar-geral">
+    <div class="progress-fill" id="progress-fill" style="width: {{ (conferidos / total * 100) if total else 0 }}%;"></div>
+</div>
+<p class="progress-text" id="progress-text">{{ conferidos }} de {{ total }} · {{ setor }}</p>
+
+{% if produto %}
+<div class="card contagem-card" id="contagem-card"
+     data-id="{{ produto.id }}" data-setor="{{ setor }}">
+
+    <p class="produto-codigo">{{ produto.codigo }}</p>
+    <h1 class="produto-nome" id="produto-nome">{{ produto.produto }}</h1>
+
+    <label class="qtd-label" for="quantidade">Quantidade encontrada</label>
+    <input type="number" id="quantidade" inputmode="decimal" min="0" step="1"
+           class="qtd-input" autofocus autocomplete="off" placeholder="0">
+
+    <button type="button" class="btn btn-primary btn-salvar" id="btn-salvar">SALVAR</button>
+    <p class="erro-msg" id="erro-msg"></p>
+</div>
+
+<a class="btn btn-link" href="{{ url_for('setores') }}">‹ Voltar para setores</a>
+
+<script>
+(function() {
+    const card = document.getElementById('contagem-card');
+    const input = document.getElementById('quantidade');
+    const btn = document.getElementById('btn-salvar');
+    const nomeEl = document.getElementById('produto-nome');
+    const codigoEl = document.querySelector('.produto-codigo');
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+    const erroEl = document.getElementById('erro-msg');
+    const setor = card.dataset.setor;
+    let produtoId = card.dataset.id;
+    let enviando = false;
+
+    input.focus();
+
+    async function salvar() {
+        if (enviando) return;
+        if (input.value === '') {
+            erroEl.textContent = 'Digite a quantidade.';
+            return;
+        }
+        enviando = true;
+        btn.disabled = true;
+        erroEl.textContent = '';
+
+        try {
+            const resp = await fetch("{{ url_for('salvar_contagem') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id: Number(produtoId), quantidade: input.value, setor: setor})
+            });
+            const dados = await resp.json();
+
+            if (!resp.ok || dados.erro) {
+                erroEl.textContent = dados.erro || 'Erro ao salvar. Tente novamente.';
+                enviando = false;
+                btn.disabled = false;
+                return;
+            }
+
+            progressText.textContent = dados.conferidos + ' de ' + dados.total + ' · ' + setor;
+            progressFill.style.width = (dados.total ? (dados.conferidos / dados.total * 100) : 0) + '%';
+
+            if (dados.setor_concluido) {
+                card.innerHTML = '<p class="concluido-msg">✅ Setor concluído!</p>' +
+                    '<a class="btn btn-primary" href="{{ url_for('setores') }}">VOLTAR PARA SETORES</a>';
+            } else {
+                const p = dados.proximo_produto;
+                produtoId = p.id;
+                card.dataset.id = p.id;
+                codigoEl.textContent = p.codigo;
+                nomeEl.textContent = p.produto;
+                input.value = '';
+                input.focus();
+            }
+        } catch (e) {
+            erroEl.textContent = 'Falha de conexão. Tente novamente.';
+        }
+        enviando = false;
+        btn.disabled = false;
+    }
+
+    btn.addEventListener('click', salvar);
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            salvar();
+        }
+    });
+})();
+</script>
+
+{% else %}
+<div class="card">
+    <p class="concluido-msg">✅ Todos os produtos deste setor já foram conferidos!</p>
+    <a class="btn btn-primary" href="{{ url_for('setores') }}">VOLTAR PARA SETORES</a>
+</div>
+{% endif %}
+
+{% endblock %}
